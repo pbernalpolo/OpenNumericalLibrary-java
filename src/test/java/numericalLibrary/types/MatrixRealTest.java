@@ -105,6 +105,19 @@ class MatrixRealTest
      * Tests the behavior of {@link MatrixReal#choleskyDecomposition()}.
      */
     @Test
+    void applyTransposeToVector3Behavior()
+    {
+        for(int n=0; n<MatrixRealTest.N_SAMPLES_TO_TEST; n++) {
+            MatrixReal m = MatrixReal.random( 3 , 3 , this.randomNumberGenerator );
+            Vector3 v = Vector3.random( this.randomNumberGenerator );
+            Vector3 mTv = m.applyTransposeToVector3( v );
+            Vector3 mTvExpected = m.transpose().applyToVector3( v );
+            assertTrue( mTv.equalsApproximately( mTvExpected , 1.0e-15 , 0.0 ) );
+        }
+    }
+
+
+    @Test
     void choleskyDecompositionBehavior()
     {
         for(int n=0; n<MatrixRealTest.N_SAMPLES_TO_TEST; n++) {

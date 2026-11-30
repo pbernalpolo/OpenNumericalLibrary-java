@@ -1056,7 +1056,25 @@ public class MatrixReal
                 this.entryUnchecked(1,0) * v.x() + this.entryUnchecked(1,1) * v.y() + this.entryUnchecked(1,2) * v.z() ,
                 this.entryUnchecked(2,0) * v.x() + this.entryUnchecked(2,1) * v.y() + this.entryUnchecked(2,2) * v.z() );
     }
-    
+
+
+    /**
+     * Returns result of applying the transpose of the {@link MatrixReal} transformation to a {@link Vector3} in a new {@link Vector3}.
+     * <p>
+     * It is equivalent to {@code this.transpose().applyToVector3( v )}, but without creating the transposed {@link MatrixReal}.
+     *
+     * @param v     {@link Vector3} to which the transpose of the {@link MatrixReal} transformation is applied.
+     * @return  result of applying the transpose of the {@link MatrixReal} transformation to a {@link Vector3} in a new {@link Vector3}.
+     */
+    public Vector3 applyTransposeToVector3( Vector3 v )
+    {
+        this.assertSize( 3 , 3 );
+        return Vector3.fromComponents(
+                this.entryUnchecked(0,0) * v.x() + this.entryUnchecked(1,0) * v.y() + this.entryUnchecked(2,0) * v.z() ,
+                this.entryUnchecked(0,1) * v.x() + this.entryUnchecked(1,1) * v.y() + this.entryUnchecked(2,1) * v.z() ,
+                this.entryUnchecked(0,2) * v.x() + this.entryUnchecked(1,2) * v.y() + this.entryUnchecked(2,2) * v.z() );
+    }
+
     
     /**
      * Returns {@code true} if the matrix is square.
