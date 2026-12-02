@@ -341,6 +341,41 @@ public class MatrixReal
     }
     
     
+    /**
+     * Sets {@code this} to the product of left {@link MatrixReal} and its transpose.
+     * <p>
+     * The multiplication is performed as {@code left * left^T}.
+     * The result is symmetric, so only the entries on and below the diagonal are computed, and they are copied above the diagonal.
+     * Each entry is computed as in {@link #setToLeftTimesRightTranspose(MatrixReal, MatrixReal)} with {@code right = left}, so the result is the same.
+     * 
+     * @param left     factor of the {@link MatrixReal} multiplication.
+     * @return  {@code this} reference, set to the product of {@code left} and its transpose.
+     * 
+     * @throws IllegalArgumentException     if {@code this} is {@code left}.
+     * @throws IllegalArgumentException     if {@code this} is not a square {@link MatrixReal} with as many rows as {@code left}.
+     */
+    public MatrixReal setToLeftTimesLeftTranspose( MatrixReal left )
+    {
+        if( this == left ) {
+            throw new IllegalArgumentException( "\"this\" must be different from \"left\"." );
+        }
+        this.assertSize( left.rows() , left.rows() );
+        for( int i=0; i<this.nRows; i++ ) {
+            double[] leftRow_i = left.x[i];
+            for( int j=0; j<=i; j++ ) {
+                double[] leftRow_j = left.x[j];
+                double sum = 0.0;
+                for( int k=0; k<left.nCols; k++ ) {
+                    sum += leftRow_i[k] * leftRow_j[k];
+                }
+                this.x[i][j] = sum;
+                this.x[j][i] = sum;
+            }
+        }
+        return this;
+    }
+    
+    
     /*public double trace()
     {
         double theTrace = 0.0;
@@ -1683,10 +1718,16 @@ public class MatrixReal
      */
     private MatrixReal addLeftTimesRightAlgorithm( MatrixReal left , MatrixReal right )
     {
-        for( int i=0; i<this.rows(); i++ ) {
-            for( int j=0; j<this.columns(); j++ ) {
-                for( int k=0; k<left.columns(); k++ ) {
-                    this.x[i][j] += left.entryUnchecked(i,k) * right.entryUnchecked(k,j);
+        // Loop order i-k-j: the inner loop traverses rows of right and this contiguously, which allows vectorization.
+        // Each entry still accumulates its products in increasing k, so the result is the same as with the order i-j-k.
+        for( int i=0; i<this.nRows; i++ ) {
+            double[] thisRow = this.x[i];
+            double[] leftRow = left.x[i];
+            for( int k=0; k<left.nCols; k++ ) {
+                double leftEntry = leftRow[k];
+                double[] rightRow = right.x[k];
+                for( int j=0; j<this.nCols; j++ ) {
+                    thisRow[j] += leftEntry * rightRow[j];
                 }
             }
         }
@@ -1708,11 +1749,17 @@ public class MatrixReal
      */
     private MatrixReal addLeftTimesRightTransposeAlgorithm( MatrixReal left , MatrixReal right )
     {
-        for( int i=0; i<this.rows(); i++ ) {
-            for( int j=0; j<this.columns(); j++ ) {
-                for( int k=0; k<left.columns(); k++ ) {
-                    this.x[i][j] += left.entryUnchecked(i,k) * right.entryUnchecked(j,k);
+        // The inner loop is a dot product of two rows, which are contiguous.
+        for( int i=0; i<this.nRows; i++ ) {
+            double[] thisRow = this.x[i];
+            double[] leftRow = left.x[i];
+            for( int j=0; j<this.nCols; j++ ) {
+                double[] rightRow = right.x[j];
+                double sum = thisRow[j];
+                for( int k=0; k<left.nCols; k++ ) {
+                    sum += leftRow[k] * rightRow[k];
                 }
+                thisRow[j] = sum;
             }
         }
         return this;
@@ -1733,10 +1780,16 @@ public class MatrixReal
      */
     private MatrixReal addLeftTransposeTimesRightAlgorithm( MatrixReal left , MatrixReal right )
     {
-        for( int i=0; i<this.rows(); i++ ) {
-            for( int j=0; j<this.columns(); j++ ) {
-                for( int k=0; k<left.rows(); k++ ) {
-                    this.x[i][j] += left.entryUnchecked(k,i) * right.entryUnchecked(k,j);
+        // Loop order k-i-j: the inner loop traverses rows of right and this contiguously, which allows vectorization.
+        // Each entry still accumulates its products in increasing k, so the result is the same as with the order i-j-k.
+        for( int k=0; k<left.nRows; k++ ) {
+            double[] leftRow = left.x[k];
+            double[] rightRow = right.x[k];
+            for( int i=0; i<this.nRows; i++ ) {
+                double leftEntry = leftRow[i];
+                double[] thisRow = this.x[i];
+                for( int j=0; j<this.nCols; j++ ) {
+                    thisRow[j] += leftEntry * rightRow[j];
                 }
             }
         }
